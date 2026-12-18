@@ -81,3 +81,5 @@ nav{min-height:40px}.brand{font-size:.88rem}.brand i{background:var(--ios-green)
 .theme-light #screen,.theme-light{background:linear-gradient(145deg,#f5f2ff,#fff 60%,#eefaff)!important}.theme-light .now-card{background:#fff;color:#151322;border-color:#8f5bff55}.theme-light .lyric-row,.theme-light .lyric-block:first-child .lyric-row{color:#151322}.theme-light .chord-row{color:#693bdb}.theme-light #lyrics{scrollbar-color:#8f5bff #eee9fa}
 @media(max-width:760px){.brand-logo{width:25px;height:25px}.brand{gap:6px}.now-card{box-shadow:0 16px 44px #0009,0 0 0 1px #25e6ff18 inset!important}.lyric-row,.chord-row{font-size:1em}}
 @media(forced-colors:active){.brand-logo{forced-color-adjust:none}.chord-row,.lyric-row{background:none!important;-webkit-text-fill-color:currentColor}}
+.lyric-block{height:auto;min-height:calc(100% / var(--visible-rows,15));overflow:visible}
+.chord-row,.lyric-row{height:auto;min-height:1em;overflow:visible}

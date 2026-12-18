@@ -1,11 +1,11 @@
 {
   "name": "LiveLyrics",
   "short_name": "LiveLyrics",
-  "start_url": "/?v=19",
+  "start_url": "/?v=20",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#080b12",
-  "theme_color": "#080b12",
+  "background_color": "#0b061c",
+  "theme_color": "#1d0f45",
   "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
