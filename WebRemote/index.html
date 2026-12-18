@@ -7,17 +7,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="LiveLyrics">
-  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20">
-  <link rel="apple-touch-icon" href="/icon.svg?v=20">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=21">
+  <link rel="apple-touch-icon" href="/icon.svg?v=21">
   <title>LiveLyrics</title>
-  <link rel="manifest" href="/manifest.json?v=20">
-  <link rel="stylesheet" href="/style.css?v=20">
+  <link rel="manifest" href="/manifest.json?v=21">
+  <link rel="stylesheet" href="/style.css?v=21">
 </head>
 <body>
   <main id="screen" aria-live="polite">
     <div class="glow glow-one"></div><div class="glow glow-two"></div>
     <nav>
-      <div class="brand"><img class="brand-logo" src="/icon.svg?v=20" alt="" aria-hidden="true"><span>LiveLyrics</span><small>LIVE</small></div>
+      <div class="brand"><img class="brand-logo" src="/icon.svg?v=21" alt="" aria-hidden="true"><span>LiveLyrics</span><small>LIVE</small></div>
       <div class="nav-right"><span id="role-badge">CHOOSE ROLE</span><div id="connection"><i></i><span>Connecting</span></div></div>
     </nav>
     <header><div id="song">LiveLyrics</div></header>
@@ -28,6 +28,16 @@
         <div id="lyrics"></div>
       </article>
     </section>
+    <button id="song-trigger" class="song-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" title="Songs (Ctrl+K)">
+      <span class="song-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="song-trigger-title">LiveLyrics</span><small id="song-count">1/1</small><span id="song-chevron" aria-hidden="true">⌃</span>
+    </button>
+    <div id="song-backdrop" class="song-backdrop hidden" aria-hidden="true"></div>
+    <section id="song-popover" class="song-popover hidden" aria-label="Songs">
+      <div class="song-search"><span aria-hidden="true">⌕</span><input id="song-search" type="search" placeholder="Search songs" autocomplete="off" spellcheck="false"><button id="song-search-clear" type="button" aria-label="Clear song search">×</button></div>
+      <div id="song-list" class="song-list" role="listbox" tabindex="0" aria-label="Songs"></div>
+      <button id="song-add" class="song-add hidden" type="button">＋ Add song</button>
+    </section>
+    <div id="song-announcer" class="sr-only" aria-live="polite"></div>
     <div class="scroll-controls" aria-label="Shared lyric scroll controls">
       <button id="scroll-up" aria-label="Previous lyric line">↑</button>
       <button id="scroll-down" aria-label="Next lyric line">↓</button>
@@ -43,6 +53,7 @@
       <label class="check"><input type="checkbox" id="show-chords" checked> Show chords</label>
       <label class="check"><input type="checkbox" id="show-clock"> Show clock</label>
       <label>Theme<select id="theme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      <label>Pill position<select id="pill-position"><option value="center">Bottom centre</option><option value="right">Bottom right</option><option value="left">Bottom left</option></select></label>
       <label>Sync nudge <span id="nudge-value">0 ms</span><div class="nudge"><button data-nudge="-50">− 50 ms</button><button data-nudge="reset">Reset</button><button data-nudge="50">+ 50 ms</button></div></label>
       <button id="keep-awake">Keep screen awake</button>
     </aside>
@@ -53,7 +64,7 @@
   <section id="ios-fullscreen-help" class="ios-help hidden" aria-modal="true">
     <div class="ios-dialog"><h2>Fullscreen on iPhone</h2><p>Apple opens local web apps fullscreen from the Home Screen.</p><ol><li>Tap the browser’s <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Open <strong>LiveLyrics</strong> from your Home Screen.</li></ol><button id="ios-help-close">Got it</button></div>
   </section>
-  <script src="/key-logic.js?v=20"></script>
-  <script src="/app.js?v=20"></script>
+  <script src="/key-logic.js?v=21"></script>
+  <script src="/app.js?v=21"></script>
 </body>
 </html>
