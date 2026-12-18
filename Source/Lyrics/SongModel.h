@@ -17,6 +17,7 @@ struct Song
 };
 
 int activeLineAt(const Song& song, double seconds);
+int activeLineAtBeat(const Song& song, double quarterNotePosition, int numerator, int denominator);
 int keyPitchClass(const std::string& text);
 int songKeyPitchClass(const Song& song);
 bool isSongKeyLine(const std::string& text);

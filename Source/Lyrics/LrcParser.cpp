@@ -58,8 +58,12 @@ std::vector<LyricLine> LrcParser::parse(const std::string& source)
     while (std::getline(input, row))
     {
         row = trim(row);
+        // Empty rows are meaningful spacing in a chord sheet.
         if (row.empty())
+        {
+            result.push_back({-1.0, {}, false});
             continue;
+        }
 
         std::vector<double> stamps;
         std::size_t cursor = 0;

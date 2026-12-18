@@ -20,7 +20,12 @@ public:
     struct TransportSnapshot
     {
         double positionSeconds = 0.0;
+        double quarterNotePosition = 0.0;
+        double tempoBpm = 0.0;
+        int timeSignatureNumerator = 4;
+        int timeSignatureDenominator = 4;
         bool hasPosition = false;
+        bool hasBeatPosition = false;
         bool isPlaying = false;
         bool isLooping = false;
     };
@@ -107,7 +112,12 @@ private:
     // Integer microseconds avoid relying on potentially non-lock-free floating
     // point atomics. The audio callback only publishes these scalar values.
     std::atomic<std::int64_t> positionMicros { 0 };
+    std::atomic<std::int64_t> quarterNoteMicros { 0 };
+    std::atomic<int> tempoMilliBpm { 0 };
+    std::atomic<int> timeSignatureNumerator { 4 };
+    std::atomic<int> timeSignatureDenominator { 4 };
     std::atomic<bool> hasPosition { false };
+    std::atomic<bool> hasBeatPosition { false };
     std::atomic<bool> isPlaying { false };
     std::atomic<bool> isLooping { false };
     std::atomic<int> transposeSemitones { 0 };

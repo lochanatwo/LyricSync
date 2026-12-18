@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VocLyrics VERSION 1.5.0 LANGUAGES C CXX)
+project(LiveLyrics VERSION 2.0.0 LANGUAGES C CXX)
 
 include(FetchContent)
 
@@ -40,16 +40,16 @@ target_compile_features(qrcodegen PUBLIC cxx_std_11)
 juce_add_binary_data(VocLyricsWeb
     NAMESPACE VocLyricsWeb
     HEADER_NAME VocLyricsWebData.h
-    SOURCES WebRemote/index.html WebRemote/app.js WebRemote/key-logic.js WebRemote/style.css WebRemote/manifest.json)
+    SOURCES WebRemote/index.html WebRemote/app.js WebRemote/key-logic.js WebRemote/style.css WebRemote/manifest.json WebRemote/icon.svg)
 
-juce_add_plugin(VocLyrics
-    COMPANY_NAME "VocLyrics"
-    BUNDLE_ID "com.voclyrics.plugin"
-    PLUGIN_MANUFACTURER_CODE VocL
-    PLUGIN_CODE VLy1
-    PRODUCT_NAME "VocLyrics"
-    DESCRIPTION "Standalone shared lyrics and chords teleprompter"
-    FORMATS Standalone
+juce_add_plugin(LiveLyrics
+    COMPANY_NAME "LiveLyrics"
+    BUNDLE_ID "com.livelyrics.app"
+    PLUGIN_MANUFACTURER_CODE LvLy
+    PLUGIN_CODE LLy1
+    PRODUCT_NAME "LiveLyrics"
+    DESCRIPTION "Live chord and lyrics display with DAW tempo sync"
+    FORMATS VST3 Standalone
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -57,9 +57,9 @@ juce_add_plugin(VocLyrics
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Fx)
-juce_generate_juce_header(VocLyrics)
+juce_generate_juce_header(LiveLyrics)
 
-target_sources(VocLyrics PRIVATE
+target_sources(LiveLyrics PRIVATE
     Source/PluginProcessor.cpp Source/PluginEditor.cpp
     Source/Lyrics/LrcParser.cpp Source/Lyrics/SongModel.cpp
     Source/Lyrics/SetlistModel.cpp Source/Lyrics/LiveTagger.cpp
@@ -68,13 +68,13 @@ target_sources(VocLyrics PRIVATE
     Source/UI/SetlistPanel.cpp Source/UI/EditorPanel.cpp
     Source/UI/DisplayView.cpp Source/UI/RemotePanel.cpp
     Source/UI/LookAndFeel.cpp)
-target_include_directories(VocLyrics PRIVATE Source Source/Lyrics Source/Network Source/UI)
-target_compile_features(VocLyrics PRIVATE cxx_std_17)
-target_compile_definitions(VocLyrics PRIVATE
+target_include_directories(LiveLyrics PRIVATE Source Source/Lyrics Source/Network Source/UI)
+target_compile_features(LiveLyrics PRIVATE cxx_std_17)
+target_compile_definitions(LiveLyrics PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     VOC_LYRICS_BUILD_VERSION="${PROJECT_VERSION}")
-target_link_libraries(VocLyrics PRIVATE
+target_link_libraries(LiveLyrics PRIVATE
     VocLyricsWeb civetweb-c-library qrcodegen
     juce::juce_audio_utils juce::juce_gui_extra
     PUBLIC juce::juce_recommended_config_flags

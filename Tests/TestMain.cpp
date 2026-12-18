@@ -35,6 +35,9 @@ void testLrcParser()
     expect(parsed[4].isSection && parsed[4].text == "Chorus", "Section tag parsing failed");
     const auto serialized = voclyrics::LrcParser::serialize(parsed);
     expect(serialized.find("[00:01.20]first") != std::string::npos, "LRC serialization failed");
+    const auto spaced = voclyrics::LrcParser::parse("first\n\n\nsecond\n");
+    expect(spaced.size() == 4 && spaced[1].text.empty() && spaced[2].text.empty(),
+           "Blank lyric spacing was not preserved");
 }
 
 void testLiveTaggerAndSetlist()
@@ -50,9 +53,17 @@ void testLiveTaggerAndSetlist()
     expect(voclyrics::keyPitchClass("\xef\xbb\xbfKey- A\xe2\x99\xaf") == 10,
            "UTF-8 file marker and sharp sign should still reveal the source key");
     voclyrics::Song inlineKeySong;
-    inlineKeySong.lyrics = voclyrics::LrcParser::parse("--Ran Sinu Nada Dee-- Key-D\n[Intro]\nD\nFirst lyric\n");
+    inlineKeySong.lyrics = voclyrics::LrcParser::parse("--Ran Sinu Nada Dee-- Key-D\n[Intro]\nD\nFirst lyric\nG\nSecond lyric\n");
     expect(voclyrics::songKeyPitchClass(inlineKeySong) == 2,
            "The song key should be found beside the title, as in imported chord sheets");
+    expect(voclyrics::activeLineAtBeat(inlineKeySong, 0.0, 4, 4) == 2,
+           "Beat sync should begin at the first chord row after metadata and section labels");
+    expect(voclyrics::activeLineAtBeat(inlineKeySong, 3.99, 4, 4) == 2
+               && voclyrics::activeLineAtBeat(inlineKeySong, 4.0, 4, 4) == 4,
+           "Beat sync should advance one chord and lyric pair at each 4/4 bar");
+    expect(voclyrics::activeLineAtBeat(inlineKeySong, 2.99, 6, 8) == 2
+               && voclyrics::activeLineAtBeat(inlineKeySong, 3.0, 6, 8) == 4,
+           "Beat sync should use the host time signature when calculating bar boundaries");
     song.sourceKeyOverride = 9;
     expect(voclyrics::songKeyPitchClass(song) == 9, "Explicit source key should override unrecognized file metadata");
     expect(voclyrics::transposeSemitonesForKeys(voclyrics::songKeyPitchClass(song), 0) == 3,

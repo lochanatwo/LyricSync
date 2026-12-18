@@ -33,6 +33,10 @@ struct RemoteState
     double hostTimeMilliseconds = 0.0;
     bool playing = false;
     bool looping = false;
+    bool transportSynced = false;
+    int tempoBpm = 0;
+    int meterNumerator = 4;
+    int meterDenominator = 4;
     int scrollLine = -1;
     int scrollControllerId = 0;
     int secondaryScrollControllerId = -1;
@@ -73,6 +77,7 @@ private:
     static int serveKeyLogic(mg_connection*, void*);
     static int serveStyle(mg_connection*, void*);
     static int serveManifest(mg_connection*, void*);
+    static int serveIcon(mg_connection*, void*);
     static int serveState(mg_connection*, void*);
     static int serveCapacity(mg_connection*, void*);
     static int websocketConnect(const mg_connection*, void*);

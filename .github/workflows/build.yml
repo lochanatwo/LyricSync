@@ -1,4 +1,4 @@
-name: Build
+name: Build LiveLyrics
 
 on:
   push:
@@ -9,60 +9,91 @@ permissions:
 
 jobs:
   windows:
-    name: Windows standalone app and tests
+    name: Windows VST3, standalone and tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check browser script syntax
+      - name: Check browser logic
         run: |
           node --check WebRemote/app.js
           node --check WebRemote/key-logic.js
           node --test Tests/KeyLogic.test.js
       - name: Configure
         run: cmake -S . -B build -DBUILD_TESTING=ON
-      - name: Build standalone app and tests
-        run: cmake --build build --config Release --target VocLyrics_Standalone VocLyricsTests --parallel
+      - name: Build VST3, standalone and tests
+        run: cmake --build build --config Release --target LiveLyrics_VST3 LiveLyrics_Standalone VocLyricsTests --parallel
       - name: Run unit tests
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Package Windows standalone app
+      - name: Package Windows standalone
         shell: pwsh
         run: |
-          $stage = Join-Path $env:RUNNER_TEMP 'VocLyrics-Windows'
+          $stage = Join-Path $env:RUNNER_TEMP 'LiveLyrics-Windows-Standalone'
           New-Item -ItemType Directory -Force -Path (Join-Path $stage 'Standalone') | Out-Null
-          Copy-Item 'build/VocLyrics_artefacts/Release/Standalone/VocLyrics.exe' (Join-Path $stage 'Standalone/VocLyrics.exe')
+          Copy-Item 'build/LiveLyrics_artefacts/Release/Standalone/LiveLyrics.exe' (Join-Path $stage 'Standalone/LiveLyrics.exe')
           Copy-Item 'README.md' (Join-Path $stage 'README.txt')
-          Compress-Archive -Path $stage -DestinationPath 'VocLyrics-Windows.zip' -Force
-      - name: Upload Windows standalone app
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath 'LiveLyrics-Standalone-Windows.zip' -Force
+      - name: Package Windows VST3
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'LiveLyrics-Windows-DAW'
+          New-Item -ItemType Directory -Force -Path (Join-Path $stage 'VST3') | Out-Null
+          Copy-Item 'build/LiveLyrics_artefacts/Release/VST3/LiveLyrics.vst3' (Join-Path $stage 'VST3/LiveLyrics.vst3') -Recurse
+          Copy-Item 'README.md' (Join-Path $stage 'README.txt')
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath 'LiveLyrics-DAW-VST3-Windows.zip' -Force
+      - name: Upload Windows standalone
         uses: actions/upload-artifact@v4
         with:
-          name: VocLyrics-Standalone-Windows
-          path: VocLyrics-Windows.zip
+          name: LiveLyrics-Standalone-Windows
+          path: LiveLyrics-Standalone-Windows.zip
+          if-no-files-found: error
+      - name: Upload Windows DAW plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveLyrics-DAW-VST3-Windows
+          path: LiveLyrics-DAW-VST3-Windows.zip
           if-no-files-found: error
 
   macos:
-    name: macOS universal standalone app and tests
+    name: macOS universal VST3, standalone and tests
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check browser logic
+        run: |
+          node --check WebRemote/app.js
+          node --check WebRemote/key-logic.js
+          node --test Tests/KeyLogic.test.js
       - name: Configure universal build
         run: >-
           cmake -S . -B build -G Xcode
           -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
           -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           -DBUILD_TESTING=ON
-      - name: Build standalone app and tests
-        run: cmake --build build --config Release --target VocLyrics_Standalone VocLyricsTests --parallel
+      - name: Build VST3, standalone and tests
+        run: cmake --build build --config Release --target LiveLyrics_VST3 LiveLyrics_Standalone VocLyricsTests --parallel
       - name: Run unit tests
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Package macOS standalone app
+      - name: Package macOS standalone
         run: |
-          mkdir -p "$RUNNER_TEMP/VocLyrics-macOS"
-          cp -R build/VocLyrics_artefacts/Release/Standalone/VocLyrics.app "$RUNNER_TEMP/VocLyrics-macOS/"
-          cp README.md "$RUNNER_TEMP/VocLyrics-macOS/README.txt"
-          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/VocLyrics-macOS" VocLyrics-macOS.zip
-      - name: Upload macOS standalone app
+          mkdir -p "$RUNNER_TEMP/LiveLyrics-macOS-Standalone/Standalone"
+          cp -R build/LiveLyrics_artefacts/Release/Standalone/LiveLyrics.app "$RUNNER_TEMP/LiveLyrics-macOS-Standalone/Standalone/"
+          cp README.md "$RUNNER_TEMP/LiveLyrics-macOS-Standalone/README.txt"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/LiveLyrics-macOS-Standalone" LiveLyrics-Standalone-macOS-universal.zip
+      - name: Package macOS VST3
+        run: |
+          mkdir -p "$RUNNER_TEMP/LiveLyrics-macOS-DAW/VST3"
+          cp -R build/LiveLyrics_artefacts/Release/VST3/LiveLyrics.vst3 "$RUNNER_TEMP/LiveLyrics-macOS-DAW/VST3/"
+          cp README.md "$RUNNER_TEMP/LiveLyrics-macOS-DAW/README.txt"
+          ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/LiveLyrics-macOS-DAW" LiveLyrics-DAW-VST3-macOS-universal.zip
+      - name: Upload macOS standalone
         uses: actions/upload-artifact@v4
         with:
-          name: VocLyrics-Standalone-macOS-universal
-          path: VocLyrics-macOS.zip
+          name: LiveLyrics-Standalone-macOS-universal
+          path: LiveLyrics-Standalone-macOS-universal.zip
+          if-no-files-found: error
+      - name: Upload macOS DAW plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveLyrics-DAW-VST3-macOS-universal
+          path: LiveLyrics-DAW-VST3-macOS-universal.zip
           if-no-files-found: error

@@ -42,7 +42,7 @@ private:
     std::array<juce::String, 25> previousChords, previousLyrics;
     std::vector<int> matchingSongIndices;
     int visibleRowCount = 15;
-    juce::String titleText, clockText, transposeText, roleText, sectionText, keyText, displayedSongId;
+    juce::String titleText, clockText, transposeText, roleText, sectionText, keyText, transportText, displayedSongId;
     int displaySourceIndex = -1;
     int animationDirection = 1;
     int animationRows = 1;

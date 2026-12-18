@@ -29,9 +29,9 @@ SetlistPanel::SetlistPanel(VocLyricsAudioProcessor& p) : processor(p)
 
 void SetlistPanel::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff151a22));
-    g.setColour(juce::Colour(0xff8793a3));
-    g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+    g.fillAll(juce::Colour(0xff101925));
+    g.setColour(juce::Colour(0xffa9b8c9));
+    g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
     g.drawText("SETLIST", 14, 10, getWidth() - 28, 24, juce::Justification::centredLeft);
     const auto model = processor.getSetlistSnapshot();
     const auto matches = matchingSongIndices(model);
@@ -49,13 +49,13 @@ void SetlistPanel::paint(juce::Graphics& g)
         const auto bounds = juce::Rectangle<int>(8, y, getWidth() - 16, 48);
         if (static_cast<int>(i) == active)
         {
-            g.setColour(juce::Colour(0xff17483f));
+            g.setColour(juce::Colour(0xff163d36));
             g.fillRoundedRectangle(bounds.toFloat(), 8.0f);
             g.setColour(juce::Colour(0xff6ee7b7));
         }
         else
         {
-            g.setColour(juce::Colour(0xff252d39));
+            g.setColour(juce::Colour(0xff1b2736));
             g.fillRoundedRectangle(bounds.toFloat(), 8.0f);
             g.setColour(juce::Colour(0xffccd3dd));
         }

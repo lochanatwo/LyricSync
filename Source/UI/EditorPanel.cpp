@@ -202,17 +202,22 @@ void EditorPanel::moveCaretLine(int direction)
 void EditorPanel::timerCallback()
 {
     refreshKeyControls();
+    const auto followsHost = processor.getTransportSnapshot().hasPosition;
     autoScroll.setToggleState(processor.isAutoScrollEnabled(), juce::dontSendNotification);
     autoScrollSpeed.setValue(processor.getAutoScrollLinesPerMinute(), juce::dontSendNotification);
+    autoScroll.setEnabled(! followsHost);
+    autoScrollSpeed.setEnabled(! followsHost);
     const auto tapActive = processor.isTapTempoEnabled();
     const auto bpm = processor.getTapTempoBpm();
-    tapTempoStatus.setText(bpm > 0 ? juce::String(bpm) + " BPM / bar"
+    tapTempoStatus.setText(followsHost ? juce::String("Following DAW tempo and beat")
+                                  : (bpm > 0 ? juce::String(bpm) + " BPM / bar"
                                   : (tapActive ? juce::String("Tap ") + juce::String(juce::jmin(4, processor.getTapTempoTapCount())) + "/4"
-                                               : juce::String("Shift+Space")),
+                                               : juce::String("Shift+Space"))),
                            juce::dontSendNotification);
-    tapTempoButton.setEnabled(processor.hostControlsSharedScroll());
-    useManualBpmButton.setEnabled(processor.hostControlsSharedScroll());
-    stopTempoButton.setEnabled(tapActive);
+    tapTempoButton.setEnabled(! followsHost && processor.hostControlsSharedScroll());
+    useManualBpmButton.setEnabled(! followsHost && processor.hostControlsSharedScroll());
+    manualTempoBpm.setEnabled(! followsHost);
+    stopTempoButton.setEnabled(! followsHost && tapActive);
     if (tapActive) shareScroll.setToggleState(false, juce::dontSendNotification);
     if (! shareScroll.getToggleState()) return;
     const auto text = lyrics.getText();

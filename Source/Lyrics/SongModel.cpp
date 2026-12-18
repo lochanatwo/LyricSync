@@ -1,7 +1,11 @@
 #include "SongModel.h"
+#include "ChordTransposer.h"
 
+#include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <string>
+#include <vector>
 
 namespace voclyrics
 {
@@ -134,5 +138,52 @@ int activeLineAt(const Song& song, double seconds)
             bestTime = song.lyrics[i].timeSeconds;
         }
     return active;
+}
+
+int activeLineAtBeat(const Song& song, double quarterNotePosition, int numerator, int denominator)
+{
+    if (! std::isfinite(quarterNotePosition) || numerator < 1 || denominator < 1)
+        return -1;
+
+    std::vector<int> starts;
+    for (int i = 0; i < static_cast<int>(song.lyrics.size()); ++i)
+    {
+        const auto& line = song.lyrics[static_cast<std::size_t>(i)];
+        if (line.isSection || isSongKeyLine(line.text)) continue;
+
+        auto hasVisibleContent = false;
+        for (const auto character : line.text)
+            if (! std::isspace(static_cast<unsigned char>(character)))
+            {
+                hasVisibleContent = true;
+                break;
+            }
+        if (! hasVisibleContent) continue;
+
+        auto divider = true;
+        std::size_t dividerCharacters = 0;
+        for (const auto character : line.text)
+        {
+            if (std::isspace(static_cast<unsigned char>(character))) continue;
+            if (character != '-' && character != '_' && character != '=')
+            {
+                divider = false;
+                break;
+            }
+            ++dividerCharacters;
+        }
+        if (divider && dividerCharacters >= 3) continue;
+
+        starts.push_back(i);
+        if (isChordOnlyLine(line.text) && i + 1 < static_cast<int>(song.lyrics.size())
+            && ! song.lyrics[static_cast<std::size_t>(i + 1)].isSection)
+            ++i;
+    }
+    if (starts.empty()) return -1;
+
+    const auto beatsPerBar = static_cast<double>(numerator) * 4.0 / static_cast<double>(denominator);
+    const auto barIndex = std::floor(std::max(0.0, quarterNotePosition) / beatsPerBar);
+    const auto row = static_cast<std::size_t>(std::min(barIndex, static_cast<double>(starts.size() - 1)));
+    return starts[row];
 }
 }

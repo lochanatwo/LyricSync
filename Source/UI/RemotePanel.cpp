@@ -1,6 +1,7 @@
 #include "RemotePanel.h"
 #include "Network/NetworkUtils.h"
 #include "Network/QrCode.h"
+#include <algorithm>
 #include <iterator>
 #include <limits>
 
@@ -59,14 +60,14 @@ RemotePanel::RemotePanel(VocLyricsAudioProcessor& p) : processor(p), deviceList(
 }
 void RemotePanel::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff151a22));
-    g.setColour(juce::Colour(0xff8793a3));
-    g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+    g.fillAll(juce::Colour(0xff101925));
+    g.setColour(juce::Colour(0xffa9b8c9));
+    g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
     g.drawText("REMOTE DISPLAY", 12, 10, getWidth() - 24, 22, juce::Justification::centredLeft);
     const auto selectedAddress = interfaceChoice.getText().isNotEmpty()
         ? interfaceChoice.getText() : voclyrics::NetworkUtils::preferredIPv4Address();
     const auto url = processor.getServer().isRunning()
-        ? juce::String("http://") + selectedAddress + ":" + juce::String(processor.getServer().port()) + "/?v=16"
+        ? juce::String("http://") + selectedAddress + ":" + juce::String(processor.getServer().port()) + "/?v=18"
         : juce::String("Server is off");
     if (processor.getServer().isRunning())
         voclyrics::QrCode::draw(g, juce::Rectangle<float>(getWidth() * 0.5f - 65.0f, 62.0f, 130.0f, 130.0f), url);
@@ -93,6 +94,20 @@ void RemotePanel::resized()
 void RemotePanel::timerCallback() { refreshDevices(); }
 void RemotePanel::refreshDevices()
 {
+    // Refresh interfaces while the server is running. Wi-Fi adapters can be
+    // assigned a different address after sleep or when the user changes
+    // networks; a stale QR address makes an otherwise healthy server appear
+    // disconnected.
+    const auto addresses = voclyrics::NetworkUtils::localIPv4Addresses();
+    const auto selected = interfaceChoice.getText();
+    const auto stillPresent = std::find(addresses.begin(), addresses.end(), selected) != addresses.end();
+    if (! addresses.empty() && (! stillPresent || selected.isEmpty()))
+    {
+        interfaceChoice.clear(juce::dontSendNotification);
+        for (std::size_t i = 0; i < addresses.size(); ++i)
+            interfaceChoice.addItem(addresses[i], static_cast<int>(i + 1));
+        interfaceChoice.setSelectedId(1, juce::dontSendNotification);
+    }
     const auto devices = processor.getServer().devices();
     currentDevices = devices;
     const auto ip = interfaceChoice.getText().isNotEmpty() ? interfaceChoice.getText() : voclyrics::NetworkUtils::preferredIPv4Address();
@@ -113,7 +128,7 @@ void RemotePanel::DeviceList::paint(juce::Graphics& g)
     for (const auto& device : parent.currentDevices)
     {
         const auto row = juce::Rectangle<int>(2, y, getWidth() - 4, 64);
-        g.setColour(juce::Colour(0xff202834));
+        g.setColour(juce::Colour(0xff1b2736));
         g.fillRoundedRectangle(row.toFloat(), 7.0f);
         g.setColour(juce::Colour(0xffe6edf5));
         g.setFont(juce::FontOptions(12.0f, juce::Font::bold));

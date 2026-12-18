@@ -104,6 +104,8 @@ bool ServerManager::start(int preferredPort)
             mg_set_request_handler(context, "/key-logic.js", &ServerManager::serveKeyLogic, this);
             mg_set_request_handler(context, "/style.css", &ServerManager::serveStyle, this);
             mg_set_request_handler(context, "/manifest.json", &ServerManager::serveManifest, this);
+            mg_set_request_handler(context, "/icon.svg", &ServerManager::serveIcon, this);
+            mg_set_request_handler(context, "/favicon.ico", &ServerManager::serveIcon, this);
             mg_set_request_handler(context, "/state", &ServerManager::serveState, this);
             mg_set_request_handler(context, "/capacity", &ServerManager::serveCapacity, this);
             mg_set_websocket_handler(context, "/ws", &ServerManager::websocketConnect,
@@ -300,6 +302,11 @@ int ServerManager::serveManifest(mg_connection* connection, void*)
     return sendAsset(connection, "application/manifest+json; charset=utf-8",
                      VocLyricsWeb::manifest_json, VocLyricsWeb::manifest_jsonSize);
 }
+int ServerManager::serveIcon(mg_connection* connection, void*)
+{
+    return sendAsset(connection, "image/svg+xml; charset=utf-8", VocLyricsWeb::icon_svg,
+                     VocLyricsWeb::icon_svgSize);
+}
 int ServerManager::serveState(mg_connection* connection, void* data)
 {
     auto* self = static_cast<ServerManager*>(data);
@@ -321,6 +328,7 @@ int ServerManager::serveCapacity(mg_connection* connection, void* data)
 int ServerManager::sendAsset(mg_connection* connection, const char* mime, const void* bytes, int size)
 {
     mg_printf(connection, "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nContent-Length: %d\r\n"
+                          "Access-Control-Allow-Origin: *\r\n"
                           "Cache-Control: no-store, no-cache, must-revalidate, max-age=0\r\n"
                           "Pragma: no-cache\r\nExpires: 0\r\nConnection: close\r\n\r\n",
               mime, size);
@@ -408,14 +416,19 @@ int ServerManager::websocketData(mg_connection* connection, int bits, char* byte
                 }
                 if (id > 0 && self->isScrollController(id))
                 {
+                    auto accepted = false;
                     {
                         std::lock_guard<std::mutex> lock(self->stateMutex);
-                        self->activeScrollLine = line;
-                        self->state.scrollLine = line;
-                        self->latestPayload = makePayload(self->state);
-                        ++self->stateRevision;
+                        if (! self->state.transportSynced)
+                        {
+                            self->activeScrollLine = line;
+                            self->state.scrollLine = line;
+                            self->latestPayload = makePayload(self->state);
+                            ++self->stateRevision;
+                            accepted = true;
+                        }
                     }
-                    self->stateChanged.notify_one();
+                    if (accepted) self->stateChanged.notify_one();
                 }
             }
             catch (...) {}
@@ -426,6 +439,7 @@ int ServerManager::websocketData(mg_connection* connection, int bits, char* byte
 void ServerManager::websocketClose(const mg_connection* connection, void* data)
 {
     auto* self = static_cast<ServerManager*>(data);
+    int removedId = 0;
     {
         std::lock_guard<std::mutex> lock(self->clientsMutex);
         const auto found = std::find_if(self->clients.begin(), self->clients.end(), [connection](const auto& client)
@@ -435,18 +449,24 @@ void ServerManager::websocketClose(const mg_connection* connection, void* data)
         if (found != self->clients.end())
         {
             const auto id = (*found)->id;
+            removedId = id;
             (*found)->closed.store(true);
             (*found)->queueReady.notify_all();
             self->retired.push_back(*found);
             self->clients.erase(found);
-            const auto primary = self->scrollController();
-            const auto secondary = self->secondaryScrollController();
-            if (primary == id)
-                self->setScrollControllers(secondary >= 0 ? secondary : 0, -1);
-            else if (secondary == id)
-                self->setScrollControllers(primary, -1);
         }
         else self->pendingConnections.erase(connection);
+    }
+    // Do not acquire stateMutex while clientsMutex is held. The broadcaster
+    // takes those locks in the opposite order when it snapshots clients.
+    if (removedId > 0)
+    {
+        const auto primary = self->scrollController();
+        const auto secondary = self->secondaryScrollController();
+        if (primary == removedId)
+            self->setScrollControllers(secondary >= 0 ? secondary : 0, -1);
+        else if (secondary == removedId)
+            self->setScrollControllers(primary, -1);
     }
 }
 
@@ -461,6 +481,10 @@ std::string ServerManager::makePayload(const RemoteState& value)
         << ",\"hostMs\":" << value.hostTimeMilliseconds
         << ",\"playing\":" << (value.playing ? "true" : "false")
         << ",\"looping\":" << (value.looping ? "true" : "false")
+        << ",\"transportSynced\":" << (value.transportSynced ? "true" : "false")
+        << ",\"tempoBpm\":" << value.tempoBpm
+        << ",\"meterNumerator\":" << value.meterNumerator
+        << ",\"meterDenominator\":" << value.meterDenominator
         << ",\"controllerId\":" << value.scrollControllerId
         << ",\"controllerId2\":" << value.secondaryScrollControllerId
         << ",\"scrollLine\":" << value.scrollLine

@@ -6,19 +6,21 @@
   <meta name="theme-color" content="#080b12">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="VocLyrics">
-  <title>VocLyrics Live</title>
-  <link rel="manifest" href="/manifest.json?v=16">
-  <link rel="stylesheet" href="/style.css?v=16">
+  <meta name="apple-mobile-web-app-title" content="LiveLyrics">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=19">
+  <link rel="apple-touch-icon" href="/icon.svg?v=19">
+  <title>LiveLyrics</title>
+  <link rel="manifest" href="/manifest.json?v=19">
+  <link rel="stylesheet" href="/style.css?v=19">
 </head>
 <body>
   <main id="screen" aria-live="polite">
     <div class="glow glow-one"></div><div class="glow glow-two"></div>
     <nav>
-      <div class="brand"><i></i><span>VOCLYRICS</span><small>LIVE</small></div>
+      <div class="brand"><i></i><span>LiveLyrics</span><small>LIVE</small></div>
       <div class="nav-right"><span id="role-badge">CHOOSE ROLE</span><div id="connection"><i></i><span>Connecting</span></div></div>
     </nav>
-    <header><div id="song">VocLyrics</div></header>
+    <header><div id="song">LiveLyrics</div></header>
     <section class="stage">
       <article class="now-card">
         <div class="eyebrow"><span>NOW</span><div class="zoom-controls" aria-label="Your text size"><button id="zoom-out" aria-label="Smaller text">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="Larger text">+</button></div><div class="transpose-control"><label><span id="source-key">Key- —</span><select id="source-key-choice" aria-label="Original song key"></select></label><label><span>→</span><select id="target-key" aria-label="Transpose to key"></select></label><strong id="transpose-status">TRANSPOSED BY: 0</strong></div></div>
@@ -36,19 +38,22 @@
     <aside id="settings" class="hidden">
       <h2>Display settings</h2>
       <label>Your band role<select id="role"></select></label>
+      <label>Text size <input id="text-size" type="range" min="60" max="180" step="5" value="100" aria-label="Text size"></label>
       <label class="check"><input type="checkbox" id="proportional"> Fit text automatically</label>
+      <label class="check"><input type="checkbox" id="show-chords" checked> Show chords</label>
       <label class="check"><input type="checkbox" id="show-clock"> Show clock</label>
+      <label>Theme<select id="theme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
       <label>Sync nudge <span id="nudge-value">0 ms</span><div class="nudge"><button data-nudge="-50">− 50 ms</button><button data-nudge="reset">Reset</button><button data-nudge="50">+ 50 ms</button></div></label>
       <button id="keep-awake">Keep screen awake</button>
     </aside>
   </main>
   <section id="role-setup" class="role-setup hidden" aria-modal="true">
-    <div class="role-dialog"><span class="logo-mark"></span><p>WELCOME TO VOCLYRICS</p><h1>What’s your role?</h1><small>This labels your screen for the host.</small><select id="role-first"></select><button id="role-confirm">Join the band</button></div>
+    <div class="role-dialog"><span class="logo-mark"></span><p>WELCOME TO LIVELYRICS</p><h1>What’s your role?</h1><small>This labels your screen for the host.</small><select id="role-first"></select><button id="role-confirm">Join the band</button></div>
   </section>
   <section id="ios-fullscreen-help" class="ios-help hidden" aria-modal="true">
-    <div class="ios-dialog"><h2>Fullscreen on iPhone</h2><p>Apple opens local web apps fullscreen from the Home Screen.</p><ol><li>Tap the browser’s <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Open <strong>VocLyrics</strong> from your Home Screen.</li></ol><button id="ios-help-close">Got it</button></div>
+    <div class="ios-dialog"><h2>Fullscreen on iPhone</h2><p>Apple opens local web apps fullscreen from the Home Screen.</p><ol><li>Tap the browser’s <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Open <strong>LiveLyrics</strong> from your Home Screen.</li></ol><button id="ios-help-close">Got it</button></div>
   </section>
-  <script src="/key-logic.js?v=16"></script>
-  <script src="/app.js?v=16"></script>
+  <script src="/key-logic.js?v=19"></script>
+  <script src="/app.js?v=19"></script>
 </body>
 </html>

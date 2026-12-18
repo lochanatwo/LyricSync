@@ -36,6 +36,24 @@ footer{margin:4px auto 0}
 .zoom-controls button{width:29px;height:27px;padding:0;border:1px solid #6b7e98;border-radius:7px;background:#1d2b3d;color:#f8fafc;font-weight:800}
 #zoom-value{min-width:37px;text-align:center}
 @media(max-width:760px){.zoom-controls{margin-left:auto}.zoom-controls button{width:34px;height:30px}}
+
+/* iOS-style presentation layer. It keeps the existing embedded-file contract
+   while making the remote feel native in Safari, Home Screen mode and desktop. */
+:root{--ios-bg:#000;--ios-group:#1c1c1e;--ios-card:#2c2c2e;--ios-label:#fff;--ios-secondary:rgba(235,235,245,.66);--ios-separator:rgba(84,84,88,.65);--ios-blue:#0a84ff;--ios-green:#30d158;--ios-orange:#ff9f0a;--ios-red:#ff453a}
+@media (prefers-color-scheme:light){:root{--ios-bg:#f2f2f7;--ios-group:#f2f2f7;--ios-card:#fff;--ios-label:#000;--ios-secondary:rgba(60,60,67,.6);--ios-separator:rgba(60,60,67,.29);--ios-blue:#007aff;--ios-green:#34c759}}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--ios-bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#screen.theme-dark{--ios-bg:#000;--ios-group:#1c1c1e;--ios-card:#2c2c2e;--ios-label:#fff;--ios-secondary:rgba(235,235,245,.66)}
+#screen.theme-light{--ios-bg:#f2f2f7;--ios-group:#f2f2f7;--ios-card:#fff;--ios-label:#000;--ios-secondary:rgba(60,60,67,.6)}
+#screen{background:radial-gradient(circle at 50% -20%,#19332f 0,#080b12 38%,var(--ios-bg) 100%);color:var(--ios-label);padding:clamp(10px,2vw,24px);transition:background .2s ease}
+.theme-light{background:var(--ios-bg)!important}.theme-light .now-card{background:var(--ios-card);color:var(--ios-label);box-shadow:0 16px 50px #0002,0 0 0 1px #0001 inset!important}.theme-light .lyric-row{color:var(--ios-label)}
+nav{min-height:40px}.brand{font-size:.88rem}.brand i{background:var(--ios-green);box-shadow:0 0 16px var(--ios-green)}#connection.connected i{background:var(--ios-green);box-shadow:0 0 12px var(--ios-green)}
+.now-card{border:1px solid var(--ios-separator);border-radius:18px;background:#fffdf8;box-shadow:0 24px 80px #0008,0 0 0 1px #fff3 inset!important}
+.scroll-controls button{border-color:#ffffff2b;background:#2c2c2ee6;color:var(--ios-blue);border-radius:16px;min-width:44px;min-height:44px}.scroll-controls button:active:not(:disabled),button:active{transform:scale(.97);opacity:.78}
+#settings{position:fixed;right:16px;bottom:70px;border:1px solid #ffffff2b;border-radius:20px;background:#1c1c1cf5;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+#settings input[type=range]{accent-color:var(--ios-blue);width:100%;min-height:28px}#settings select,#settings button{min-height:44px;border-radius:12px}#settings h2{font-size:1.15rem}.role-dialog{background:#1c1c1cf5;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.hide-chords .chord-row{visibility:hidden}.theme-light #settings,.theme-light .role-dialog{background:#ffffffed;color:#111}.theme-light #settings label,.theme-light .ios-dialog p{color:#3c3c43}
+@media(max-width:760px){#settings{left:0;right:0;bottom:0;width:100%;border-radius:22px 22px 0 0;padding:26px 20px calc(20px + env(safe-area-inset-bottom));max-height:78vh;overflow:auto}#settings:before{content:"";display:block;width:36px;height:5px;border-radius:99px;background:#8e8e93;margin:-14px auto 16px}.now-card{border-radius:16px}.stage{padding-right:46px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 .now-card{background:#101825;color:#f5f7fa;box-shadow:0 24px 80px #0008,0 0 0 1px #35475d inset!important}
 .eyebrow{color:#a4b5c8}.eyebrow>span{color:#58e0b6}
 .transpose-control select{background:#203247;color:#f5f7fa;border-color:#5b7388}

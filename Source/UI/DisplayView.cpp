@@ -149,7 +149,13 @@ void DisplayView::paint(juce::Graphics& g)
     g.setColour(juce::Colour(0xff92a0b5));
     g.setFont(juce::FontOptions(15.0f, juce::Font::bold));
     g.drawText(roleText + "  |  " + keyText + "  |  " + transposeText,
-               40, 76, getWidth() - 80, 22, juce::Justification::centred);
+               40, 76, juce::jmax(100, getWidth() - 310), 22, juce::Justification::centredLeft);
+    auto syncBadge = juce::Rectangle<float>(static_cast<float>(getWidth() - 258), 73.0f, 218.0f, 28.0f);
+    g.setColour(juce::Colour(0xff15342f));
+    g.fillRoundedRectangle(syncBadge, 10.0f);
+    g.setColour(juce::Colour(0xff73e8c0));
+    g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
+    g.drawFittedText(transportText, syncBadge.reduced(6.0f, 0.0f).toNearestInt(), juce::Justification::centred, 1);
     g.setColour(juce::Colour(0xfff5f7fa));
     g.setFont(juce::FontOptions(22.0f, juce::Font::bold));
     g.drawText(titleText, 40, 100, getWidth() - 80, 30, juce::Justification::centred);
@@ -296,7 +302,7 @@ void DisplayView::timerCallback()
         animationStartMilliseconds = 0.0;
         manualTempoBpm.setValue(processor.getManualTempoBpm(), juce::dontSendNotification);
     }
-    titleText = song != nullptr ? song->title : "VocLyrics";
+    titleText = song != nullptr ? song->title : "LiveLyrics";
     transposeText = juce::String("TRANSPOSED BY: ") + juce::String(processor.getTransposeSemitones());
     const auto sourcePitch = song != nullptr ? voclyrics::songKeyPitchClass(*song) : -1;
     sourceKeyChoice.setSelectedId(song != nullptr ? song->sourceKeyOverride + 2 : 1, juce::dontSendNotification);
@@ -308,12 +314,21 @@ void DisplayView::timerCallback()
             + voclyrics::keyNameForPitchClass(targetPitch).c_str()
         : juce::String("Add Key- A#");
     roleText = processor.getHostRole().toUpperCase();
+    const auto transport = processor.getTransportSnapshot();
+    if (transport.hasBeatPosition && transport.tempoBpm > 0.0)
+        transportText = juce::String("DAW SYNC  ·  ") + juce::String(juce::roundToInt(transport.tempoBpm))
+            + " BPM  ·  " + juce::String(transport.timeSignatureNumerator) + "/"
+            + juce::String(transport.timeSignatureDenominator);
+    else if (transport.hasPosition)
+        transportText = "HOST TIMECODE SYNC";
+    else
+        transportText = "LOCAL SCROLL";
     sectionText = "SONG";
     std::array<juce::String, 25> nextChords, nextLyrics;
     auto nextSourceIndex = -1;
     if (song != nullptr && ! song->lyrics.empty())
     {
-        auto position = processor.getTransportSnapshot().positionSeconds;
+        auto position = transport.positionSeconds;
         if (song->startSeconds >= 0.0) position -= song->startSeconds;
         auto active = processor.getSharedScrollLine();
         if (active < 0) active = voclyrics::activeLineAt(*song, position);
@@ -379,20 +394,24 @@ void DisplayView::timerCallback()
         animationStartMilliseconds = 0.0;
     clockText = juce::Time::getCurrentTime().formatted("%H:%M");
     const auto hostControls = processor.hostControlsSharedScroll();
+    const auto followsHost = transport.hasPosition;
     autoScroll.setToggleState(processor.isAutoScrollEnabled(), juce::dontSendNotification);
-    autoScroll.setEnabled(hostControls);
+    autoScroll.setEnabled(hostControls && ! followsHost);
     autoScrollSpeed.setValue(processor.getAutoScrollLinesPerMinute(), juce::dontSendNotification);
-    autoScrollSpeed.setEnabled(hostControls);
+    autoScrollSpeed.setEnabled(hostControls && ! followsHost);
     const auto tapActive = processor.isTapTempoEnabled();
     const auto bpm = processor.getTapTempoBpm();
-    tapTempoStatus.setText(bpm > 0 ? juce::String(bpm) + " BPM / bar"
+    tapTempoStatus.setText(followsHost ? juce::String("Following DAW beat")
+                                  : (bpm > 0 ? juce::String(bpm) + " BPM / bar"
                                   : (tapActive ? juce::String("Tap ") + juce::String(juce::jmin(4, processor.getTapTempoTapCount())) + "/4"
-                                               : juce::String("Shift+Space")),
+                                               : juce::String("Shift+Space"))),
                            juce::dontSendNotification);
-    tapTempoButton.setEnabled(hostControls);
-    useManualBpmButton.setEnabled(hostControls);
-    stopTempoButton.setEnabled(tapActive);
-    upButton.setEnabled(hostControls);
-    downButton.setEnabled(hostControls);
+    tapTempoButton.setEnabled(hostControls && ! followsHost);
+    useManualBpmButton.setEnabled(hostControls && ! followsHost);
+    manualTempoBpm.setEnabled(! followsHost);
+    stopTempoButton.setEnabled(! followsHost && tapActive);
+    upButton.setEnabled(hostControls && ! followsHost);
+    downButton.setEnabled(hostControls && ! followsHost);
     repaint();
 }
+

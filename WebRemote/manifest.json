@@ -1,10 +1,11 @@
 {
-  "name": "VocLyrics Live",
-  "short_name": "VocLyrics",
-  "start_url": "/?v=16",
+  "name": "LiveLyrics",
+  "short_name": "LiveLyrics",
+  "start_url": "/?v=19",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#080b12",
-  "theme_color": "#080b12"
+  "theme_color": "#080b12",
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

@@ -3,6 +3,7 @@
 #include "Lyrics/ChordTransposer.h"
 #include "Lyrics/LiveTagger.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cctype>
 #include <utility>
@@ -80,6 +81,8 @@ void VocLyricsAudioProcessor::publishTransport() noexcept
     if (playHead == nullptr)
     {
         hasPosition.store(false, std::memory_order_relaxed);
+        hasBeatPosition.store(false, std::memory_order_relaxed);
+        tempoMilliBpm.store(0, std::memory_order_relaxed);
         isPlaying.store(false, std::memory_order_relaxed);
         isLooping.store(false, std::memory_order_relaxed);
         return;
@@ -89,6 +92,8 @@ void VocLyricsAudioProcessor::publishTransport() noexcept
     if (! position.hasValue())
     {
         hasPosition.store(false, std::memory_order_relaxed);
+        hasBeatPosition.store(false, std::memory_order_relaxed);
+        tempoMilliBpm.store(0, std::memory_order_relaxed);
         isPlaying.store(false, std::memory_order_relaxed);
         isLooping.store(false, std::memory_order_relaxed);
         return;
@@ -105,6 +110,30 @@ void VocLyricsAudioProcessor::publishTransport() noexcept
         hasPosition.store(false, std::memory_order_relaxed);
     }
 
+    const auto ppq = position->getPpqPosition();
+    if (ppq.hasValue() && std::isfinite(*ppq))
+    {
+        quarterNoteMicros.store(static_cast<std::int64_t>(*ppq * 1000000.0), std::memory_order_relaxed);
+        hasBeatPosition.store(true, std::memory_order_relaxed);
+    }
+    else
+    {
+        hasBeatPosition.store(false, std::memory_order_relaxed);
+    }
+
+    const auto bpm = position->getBpm();
+    if (bpm.hasValue() && std::isfinite(*bpm) && *bpm > 0.0)
+        tempoMilliBpm.store(juce::roundToInt(*bpm * 1000.0), std::memory_order_relaxed);
+    else
+        tempoMilliBpm.store(0, std::memory_order_relaxed);
+
+    const auto signature = position->getTimeSignature();
+    if (signature.hasValue() && signature->numerator > 0 && signature->denominator > 0)
+    {
+        timeSignatureNumerator.store(signature->numerator, std::memory_order_relaxed);
+        timeSignatureDenominator.store(signature->denominator, std::memory_order_relaxed);
+    }
+
     isPlaying.store(position->getIsPlaying(), std::memory_order_relaxed);
     isLooping.store(position->getIsLooping(), std::memory_order_relaxed);
 }
@@ -113,7 +142,12 @@ VocLyricsAudioProcessor::TransportSnapshot VocLyricsAudioProcessor::getTransport
 {
     TransportSnapshot snapshot;
     snapshot.positionSeconds = static_cast<double>(positionMicros.load(std::memory_order_relaxed)) / 1000000.0;
+    snapshot.quarterNotePosition = static_cast<double>(quarterNoteMicros.load(std::memory_order_relaxed)) / 1000000.0;
+    snapshot.tempoBpm = static_cast<double>(tempoMilliBpm.load(std::memory_order_relaxed)) / 1000.0;
+    snapshot.timeSignatureNumerator = timeSignatureNumerator.load(std::memory_order_relaxed);
+    snapshot.timeSignatureDenominator = timeSignatureDenominator.load(std::memory_order_relaxed);
     snapshot.hasPosition = hasPosition.load(std::memory_order_relaxed);
+    snapshot.hasBeatPosition = hasBeatPosition.load(std::memory_order_relaxed);
     snapshot.isPlaying = isPlaying.load(std::memory_order_relaxed);
     snapshot.isLooping = isLooping.load(std::memory_order_relaxed);
     return snapshot;
@@ -230,6 +264,8 @@ void VocLyricsAudioProcessor::setAutoScrollEnabled(bool enabled)
         return;
     }
 
+    if (getTransportSnapshot().hasPosition) return;
+
     stopTapTempo();
     if (! server.hostControlsScroll()) server.setScrollControllers(0, -1);
     const juce::ScopedLock lock(modelLock);
@@ -259,6 +295,7 @@ void VocLyricsAudioProcessor::setAutoScrollLinesPerMinute(int linesPerMinute)
 void VocLyricsAudioProcessor::registerTapTempo()
 {
     if (! server.hostControlsScroll()) return;
+    if (getTransportSnapshot().hasPosition) return;
     const juce::ScopedLock lock(modelLock);
     const auto* song = setlist.activeSong();
     if (song == nullptr) return;
@@ -280,6 +317,7 @@ void VocLyricsAudioProcessor::registerTapTempo()
 void VocLyricsAudioProcessor::setManualTempoBpm(int bpm)
 {
     if (! server.hostControlsScroll()) return;
+    if (getTransportSnapshot().hasPosition) return;
     const juce::ScopedLock lock(modelLock);
     const auto* song = setlist.activeSong();
     if (song == nullptr) return;
@@ -432,6 +470,11 @@ void VocLyricsAudioProcessor::jumpToSong(int index)
 
 void VocLyricsAudioProcessor::timerCallback()
 {
+    if (getTransportSnapshot().hasPosition)
+    {
+        setAutoScrollEnabled(false);
+        stopTapTempo();
+    }
     if (autoScrollEnabled.load(std::memory_order_relaxed) && server.hostControlsScroll())
     {
         if (server.scrollLine() < 0)
@@ -499,6 +542,7 @@ void VocLyricsAudioProcessor::updateServerState()
 {
     const juce::ScopedLock lock(modelLock);
     voclyrics::RemoteState remote;
+    const auto transport = getTransportSnapshot();
     const auto* song = setlist.activeSong();
     if (song != nullptr)
     {
@@ -514,11 +558,30 @@ void VocLyricsAudioProcessor::updateServerState()
     if (song != nullptr && song->startSeconds >= 0.0)
         remote.positionSeconds -= song->startSeconds;
     if (song != nullptr)
+    {
         remote.activeLine = voclyrics::activeLineAt(*song, remote.positionSeconds);
+        const auto hasTimedLyrics = std::any_of(song->lyrics.begin(), song->lyrics.end(), [](const auto& line)
+        {
+            return ! line.isSection && ! voclyrics::isSongKeyLine(line.text) && line.timeSeconds >= 0.0;
+        });
+        if (! hasTimedLyrics && transport.hasBeatPosition)
+            remote.activeLine = voclyrics::activeLineAtBeat(*song, transport.quarterNotePosition,
+                transport.timeSignatureNumerator, transport.timeSignatureDenominator);
+        else if (remote.activeLine < 0)
+        {
+            const auto starts = displayLineStarts(*song);
+            if (! starts.empty()) remote.activeLine = starts.front();
+        }
+    }
     remote.hostTimeMilliseconds = juce::Time::getMillisecondCounterHiRes();
     remote.playing = isPlaying.load(std::memory_order_relaxed);
     remote.looping = isLooping.load(std::memory_order_relaxed);
+    remote.transportSynced = remote.activeLine >= 0 && (transport.hasPosition || transport.hasBeatPosition);
+    remote.tempoBpm = juce::roundToInt(static_cast<float>(transport.tempoBpm));
+    remote.meterNumerator = transport.timeSignatureNumerator;
+    remote.meterDenominator = transport.timeSignatureDenominator;
     remote.hostRole = hostRole.toStdString();
+    if (remote.transportSynced) server.setScrollLine(remote.activeLine);
     server.setState(std::move(remote));
 }
 
