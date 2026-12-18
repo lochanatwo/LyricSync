@@ -23,7 +23,7 @@
   if(!prefs.targetKeys||typeof prefs.targetKeys!=='object'||Array.isArray(prefs.targetKeys))prefs.targetKeys={};
   if(!prefs.sourceKeys||typeof prefs.sourceKeys!=='object'||Array.isArray(prefs.sourceKeys))prefs.sourceKeys={};
   if (!roles.includes(prefs.role)) prefs.role = '';
-  let socket, state = null, rows = [], renderedLyrics = null, renderedSongId = '', originalKeyPitch = -1, reportedKeyPitch = -1, hostOffset = 0, retry = 0, wakeLock = null, clientId = 0, pointerY = null, dragAccumulator = 0, dragging = false, lastActive = -2, lastRenderedActive = -1, renderSequence = 0, polling = false, pinchStartDistance = 0, pinchStartZoom = 1;
+  let socket, state = null, rows = [], renderedLyrics = null, renderedSongId = '', originalKeyPitch = -1, reportedKeyPitch = -1, hostOffset = 0, retry = 0, wakeLock = null, clientId = 0, pointerY = null, dragAccumulator = 0, dragging = false, lastActive = -2, lastRenderedActive = -1, renderSequence = 0, polling = false, pinchStartDistance = 0, pinchStartZoom = 1, pendingScrollLine = null, pingSamples = [];
   const save = () => { try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {} };
   const parse = source => source.split(/\r?\n/).map(line => {
     const m = line.match(/^\[(\d+):(\d{1,2})(?:[.,](\d{1,3}))?\](.*)$/);
@@ -40,7 +40,7 @@
   $('role-first').innerHTML = `<option value="" disabled selected>Select your role</option>${roleOptions}`;
   $('target-key').innerHTML=keyNames.map((name,index)=>`<option value="${index}">${name}</option>`).join('');
   $('source-key-choice').innerHTML='<option value="auto">File</option>'+keyNames.map((name,index)=>`<option value="${index}">${name}</option>`).join('');
-  const identify = () => { if (socket && socket.readyState === WebSocket.OPEN && prefs.role) socket.send(JSON.stringify({type:'hello',name:prefs.role})); };
+  const identify = () => { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'hello',name:prefs.role||'Viewer'})); };
   const chooseRole = role => { if (!roles.includes(role)) return; prefs.role=role; save(); applyPreferences(); $('role-setup').classList.add('hidden'); identify(); };
   const applyPreferences = () => {
     $('proportional').checked=prefs.proportional; $('show-chords').checked=prefs.showChords!==false;
@@ -122,7 +122,7 @@
   };
   const refreshChords=()=>{renderSequence+=1;lyrics.replaceChildren();lastRenderedActive=-1;lastActive=-2;};
   const position = () => !state ? 0 : state.position + (state.playing ? Math.max(0,performance.now()+hostOffset+prefs.nudge-state.hostMs)/1000 : 0);
-  const canControlScroll = () => !!state&&clientId>0&&!state.transportSynced;
+  const canControlScroll = () => !!state&&!state.transportSynced;
   const isChordOnly = text => {
     const tokens=text.trim().split(/\s+/).filter(Boolean); if(!tokens.length)return false;
     let chords=0;
@@ -207,7 +207,7 @@
       if(active!==lastActive){renderRows(active);lastActive=active;}
     }
     if(prefs.clock)$('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    setTimeout(draw,33);
+    requestAnimationFrame(draw);
   };
   const setConnection=(ok,message)=>{$('connection').classList.toggle('connected',ok);$('connection span').textContent=message;};
   const acceptMessage=data=>{
@@ -222,7 +222,10 @@
         syncKeyControls();refreshChords();
       }
     }
-    else if(data.type==='pong'){const sent=Number(data.clientSent),received=performance.now(),measured=Number(data.hostMs)-(sent+received)/2;hostOffset+=(measured-hostOffset)*.2;}
+    else if(data.type==='pong'){
+      const sent=Number(data.clientSent),received=performance.now(),measured=Number(data.hostMs)-(sent+received)/2;
+      if(Number.isFinite(measured)){pingSamples.push(measured);if(pingSamples.length>9)pingSamples.shift();const sorted=[...pingSamples].sort((a,b)=>a-b);hostOffset=sorted[Math.floor(sorted.length/2)];}
+    }
     else if(data.type==='nudge'){prefs.nudge+=Number(data.delta)||0;save();applyPreferences();}
     else if(data.type==='reset'){prefs.nudge=0;save();applyPreferences();}
   };
@@ -236,15 +239,23 @@
     poll();
   };
   const connect=()=>{
+    if(socket&&(socket.readyState===WebSocket.CONNECTING||socket.readyState===WebSocket.OPEN))return;
     try{socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws`);}catch(_){startPolling();setTimeout(connect,1500);return;}
-    socket.onopen=()=>{polling=false;retry=0;setConnection(true,'Connected');identify();ping();};
+    socket.onopen=()=>{polling=false;retry=0;setConnection(true,'Connected');identify();if(pendingScrollLine!==null){socket.send(JSON.stringify({type:'scroll',line:pendingScrollLine}));pendingScrollLine=null;}ping();};
     socket.onmessage=event=>{let data;try{data=JSON.parse(event.data);}catch(_){return;}acceptMessage(data);};
     socket.onclose=async()=>{setConnection(false,'Reconnecting');startPolling();try{const response=await fetch('/capacity',{cache:'no-store'});if(await response.text()==='full'){showFull();return;}}catch(_){}setTimeout(connect,Math.min(6000,500*(2**Math.min(retry++,4))));};
     socket.onerror=()=>{setConnection(false,'Connection interrupted');startPolling();};
     setTimeout(()=>{if(!socket||socket.readyState!==WebSocket.OPEN)startPolling();},1500);
   };
   const ping=()=>{if(socket&&socket.readyState===WebSocket.OPEN){socket.send(JSON.stringify({type:'ping',clientSent:performance.now()}));setTimeout(ping,1000);}};
-  const controlScroll=delta=>{if(!canControlScroll()||!socket||socket.readyState!==WebSocket.OPEN)return;const indices=lyricBlocks().map(block=>block.index);if(!indices.length)return;let pos=indices.findIndex(index=>index>=(state.scrollLine>=0?state.scrollLine:indices[0]));if(pos<0)pos=0;pos=Math.max(0,Math.min(indices.length-1,pos+delta));state.scrollLine=indices[pos];socket.send(JSON.stringify({type:'scroll',line:state.scrollLine}));lastActive=-2;};
+  const controlScroll=delta=>{
+    if(!canControlScroll())return;
+    const indices=lyricBlocks().map(block=>block.index);if(!indices.length)return;
+    const baseline=state.scrollLine>=0?state.scrollLine:(Number.isInteger(state.activeLine)&&state.activeLine>=0?state.activeLine:indices[0]);
+    let pos=indices.findIndex(index=>index>=baseline);if(pos<0)pos=0;
+    pos=Math.max(0,Math.min(indices.length-1,pos+delta));state.scrollLine=indices[pos];pendingScrollLine=state.scrollLine;lastActive=-2;
+    if(socket&&socket.readyState===WebSocket.OPEN){socket.send(JSON.stringify({type:'scroll',line:state.scrollLine}));pendingScrollLine=null;}
+  };
   const showFull=()=>{const full=document.createElement('div');full.id='full';full.textContent='LiveLyrics is already serving 8 devices. Ask the host to disconnect one, then refresh.';document.body.appendChild(full);};
   const requestWakeLock=async()=>{try{if('wakeLock'in navigator)wakeLock=await navigator.wakeLock.request('screen');}catch(_){}};
   $('gear').addEventListener('click',()=>settings.classList.toggle('hidden'));
@@ -288,6 +299,7 @@
   const endPointer=event=>{activePointers.delete(event.pointerId);if(activePointers.size<2)pinchStartDistance=0;finishDrag();};
   lyrics.addEventListener('pointerup',endPointer);lyrics.addEventListener('pointercancel',endPointer);lyrics.addEventListener('pointerleave',event=>{if(activePointers.has(event.pointerId))endPointer(event);});
   screen.addEventListener('wheel',event=>{
+    if(event.target.closest('#song-popover,[data-scroll]'))return;
     if(event.ctrlKey||event.metaKey){event.preventDefault();changeZoom(event.deltaY>0?-5:5);return;}
     if(Math.abs(event.deltaY)>0)controlScroll(event.deltaY>0?1:-1);
   },{passive:false});
@@ -343,5 +355,7 @@
   $('song-search-clear').addEventListener('click',()=>{songSearch.value='';songHighlight=0;renderSongList();songSearch.focus();});
   document.querySelectorAll('[data-nudge]').forEach(button=>button.addEventListener('click',()=>{prefs.nudge=button.dataset.nudge==='reset'?0:prefs.nudge+Number(button.dataset.nudge);save();applyPreferences();}));
   $('keep-awake').addEventListener('click',requestWakeLock); document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')requestWakeLock();});
+  const reconnectNow=()=>{if(!socket||socket.readyState===WebSocket.CLOSED||socket.readyState===WebSocket.CLOSING){retry=0;connect();}};
+  window.addEventListener('online',reconnectNow);window.addEventListener('pageshow',reconnectNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reconnectNow();});
   applyPreferences(); if(!prefs.role)$('role-setup').classList.remove('hidden'); connect(); requestWakeLock(); draw();
 })();

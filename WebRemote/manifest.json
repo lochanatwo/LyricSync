@@ -1,7 +1,7 @@
 {
   "name": "LiveLyrics",
   "short_name": "LiveLyrics",
-  "start_url": "/?v=21",
+  "start_url": "/?v=22",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
