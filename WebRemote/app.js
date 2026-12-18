@@ -233,7 +233,7 @@
     if(polling)return; polling=true;
     const poll=async()=>{
       if(socket&&socket.readyState===WebSocket.OPEN){polling=false;return;}
-      try{const response=await fetch(`/state?t=${Date.now()}`,{cache:'no-store'});if(response.ok){acceptMessage(await response.json());setConnection(true,'Connected');}}catch(_){setConnection(false,'Reconnecting');}
+      try{const response=await fetch(`/state?t=${Date.now()}`,{cache:'no-store'});if(response.ok){acceptMessage(await response.json());setConnection(true,socket&&socket.readyState===WebSocket.OPEN?'Connected':'HTTP only');}}catch(_){setConnection(false,'Reconnecting');}
       if(polling)setTimeout(poll,200);
     };
     poll();
@@ -245,6 +245,10 @@
     socket.onmessage=event=>{let data;try{data=JSON.parse(event.data);}catch(_){return;}acceptMessage(data);};
     socket.onclose=async()=>{setConnection(false,'Reconnecting');startPolling();try{const response=await fetch('/capacity',{cache:'no-store'});if(await response.text()==='full'){showFull();return;}}catch(_){}setTimeout(connect,Math.min(6000,500*(2**Math.min(retry++,4))));};
     socket.onerror=()=>{setConnection(false,'Connection interrupted');startPolling();};
+    const connectingSocket=socket;
+    setTimeout(()=>{
+      if(socket===connectingSocket&&connectingSocket.readyState===WebSocket.CONNECTING){try{connectingSocket.close();}catch(_){}setConnection(false,'Reconnecting');startPolling();}
+    },5000);
     setTimeout(()=>{if(!socket||socket.readyState!==WebSocket.OPEN)startPolling();},1500);
   };
   const ping=()=>{if(socket&&socket.readyState===WebSocket.OPEN){socket.send(JSON.stringify({type:'ping',clientSent:performance.now()}));setTimeout(ping,1000);}};
