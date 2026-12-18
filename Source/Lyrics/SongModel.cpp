@@ -108,7 +108,30 @@ int songKeyPitchClass(const Song& song)
     return -1;
 }
 
-bool isSongKeyLine(const std::string& text) { return keyPitchClass(text) >= 0; }
+bool isSongKeyLine(const std::string& text)
+{
+    if (keyPitchClass(text) >= 0) return true;
+    // Imported chord sheets often put the key beside the title, for example
+    // "-- Song title -- Key-D". Treat that metadata as non-display content
+    // during beat-row construction as well as during key detection.
+    for (std::size_t i = 0; i + 4 < text.size(); ++i)
+    {
+        if (std::tolower(static_cast<unsigned char>(text[i])) != 'k'
+            || std::tolower(static_cast<unsigned char>(text[i + 1])) != 'e'
+            || std::tolower(static_cast<unsigned char>(text[i + 2])) != 'y') continue;
+        auto position = i + 3;
+        while (position < text.size() && std::isspace(static_cast<unsigned char>(text[position]))) ++position;
+        if (position >= text.size() || (text[position] != '-' && text[position] != ':')) continue;
+        ++position;
+        while (position < text.size() && std::isspace(static_cast<unsigned char>(text[position]))) ++position;
+        if (position < text.size())
+        {
+            const auto root = static_cast<char>(std::toupper(static_cast<unsigned char>(text[position])));
+            if (root >= 'A' && root <= 'G') return true;
+        }
+    }
+    return false;
+}
 
 std::string keyNameForPitchClass(int pitchClass)
 {
