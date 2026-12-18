@@ -7,17 +7,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="LiveLyrics">
-  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=19">
-  <link rel="apple-touch-icon" href="/icon.svg?v=19">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=20">
+  <link rel="apple-touch-icon" href="/icon.svg?v=20">
   <title>LiveLyrics</title>
-  <link rel="manifest" href="/manifest.json?v=19">
-  <link rel="stylesheet" href="/style.css?v=19">
+  <link rel="manifest" href="/manifest.json?v=20">
+  <link rel="stylesheet" href="/style.css?v=20">
 </head>
 <body>
   <main id="screen" aria-live="polite">
     <div class="glow glow-one"></div><div class="glow glow-two"></div>
     <nav>
-      <div class="brand"><i></i><span>LiveLyrics</span><small>LIVE</small></div>
+      <div class="brand"><img class="brand-logo" src="/icon.svg?v=20" alt="" aria-hidden="true"><span>LiveLyrics</span><small>LIVE</small></div>
       <div class="nav-right"><span id="role-badge">CHOOSE ROLE</span><div id="connection"><i></i><span>Connecting</span></div></div>
     </nav>
     <header><div id="song">LiveLyrics</div></header>
@@ -38,7 +38,7 @@
     <aside id="settings" class="hidden">
       <h2>Display settings</h2>
       <label>Your band role<select id="role"></select></label>
-      <label>Text size <input id="text-size" type="range" min="60" max="180" step="5" value="100" aria-label="Text size"></label>
+      <label>Text size <input id="text-size" type="range" min="60" max="100" step="5" value="100" aria-label="Text size"></label>
       <label class="check"><input type="checkbox" id="proportional"> Fit text automatically</label>
       <label class="check"><input type="checkbox" id="show-chords" checked> Show chords</label>
       <label class="check"><input type="checkbox" id="show-clock"> Show clock</label>
@@ -53,7 +53,7 @@
   <section id="ios-fullscreen-help" class="ios-help hidden" aria-modal="true">
     <div class="ios-dialog"><h2>Fullscreen on iPhone</h2><p>Apple opens local web apps fullscreen from the Home Screen.</p><ol><li>Tap the browser’s <strong>Share</strong> button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Open <strong>LiveLyrics</strong> from your Home Screen.</li></ol><button id="ios-help-close">Got it</button></div>
   </section>
-  <script src="/key-logic.js?v=19"></script>
-  <script src="/app.js?v=19"></script>
+  <script src="/key-logic.js?v=20"></script>
+  <script src="/app.js?v=20"></script>
 </body>
 </html>

@@ -61,3 +61,23 @@ nav{min-height:40px}.brand{font-size:.88rem}.brand i{background:var(--ios-green)
 #section-label{background:#203247;color:#d9e7f2}
 .chord-row{color:#b9dfff}
 .lyric-row,.lyric-block:first-child .lyric-row{color:#f5f7fa}
+
+/* LiveLyrics brand layer: vivid aurora colours, restrained glass and readable
+   chord-sheet typography.  The solid fallbacks keep older mobile browsers fast. */
+:root{--brand-bg-1:#1d0f45;--brand-bg-2:#0b061c;--brand-bg-3:#05030e;--brand-violet:#8f5bff;--brand-cyan:#25e6ff;--brand-magenta:#ff3fa0;--brand-hot:#ffd9f0;--brand-white:#fff}
+#screen{background:radial-gradient(circle at 12% -8%,#8f5bff45 0,transparent 34%),radial-gradient(circle at 92% 12%,#25e6ff25 0,transparent 28%),linear-gradient(145deg,var(--brand-bg-1) 0%,var(--brand-bg-2) 45%,var(--brand-bg-3) 100%)}
+#screen:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(120deg,transparent 20%,#ff3fa00d 56%,transparent 78%)}
+.brand{gap:8px;text-shadow:0 2px 16px #8f5bff55}.brand-logo{display:block;width:29px;height:29px;border-radius:9px;box-shadow:0 0 24px #8f5bff66}.brand i{display:none}.brand small{border-color:#25e6ff88;color:#25e6ff;background:#25e6ff0d}
+#role-badge{border-color:#8f5bff77;background:#8f5bff12;color:#f1eaff}#connection{color:#bdb3d5}#connection i{background:#ff9f54}#connection.connected i{background:#25e6ff;box-shadow:0 0 14px #25e6ff}
+.now-card{background:linear-gradient(150deg,#101625f5,#090d18f5);border-color:#8f5bff66;box-shadow:0 28px 80px #000b,0 0 0 1px #25e6ff16 inset!important;color:#f8f6ff}
+.eyebrow>span{color:#25e6ff}.eyebrow{color:#b6b1cb}.transpose-control select{border-color:#8f5bff88;background:#17122d;color:#f5ecff}.transpose-control select:focus{outline:2px solid #25e6ff88;outline-offset:1px}#transpose-status{color:#ffb8dd}
+#section-label{background:#8f5bff24;color:#f1eaff;border:1px solid #8f5bff55}
+#lyrics{font-size:16px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8f5bff #0b061c}#lyrics::-webkit-scrollbar{width:5px}#lyrics::-webkit-scrollbar-thumb{background:#8f5bff;border-radius:99px}
+.lyric-block{overflow:visible}.chord-row,.lyric-row{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-overflow:clip}.chord-row{color:#25e6ff;text-shadow:0 0 12px #25e6ff38}.lyric-row,.lyric-block:first-child .lyric-row{color:#fff}.lyric-block:first-child .lyric-row{background:linear-gradient(90deg,#fff 0%,#ffd9f0 62%,#ff9bd6 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.scroll-controls button{border-color:#25e6ff66;background:#0b061ccc;color:#25e6ff;box-shadow:0 14px 36px #0008,0 0 20px #8f5bff1f}.scroll-controls button:hover:not(:disabled){background:#1d0f45;box-shadow:0 0 0 1px #25e6ff66,0 14px 38px #0009}
+#fullscreen,#gear{border-color:#8f5bff77;background:#0b061ce6;color:#f7efff}#fullscreen:hover,#gear:hover{border-color:#25e6ff;color:#25e6ff}
+#settings{border-color:#8f5bff66;background:#0b061cf2;box-shadow:0 28px 80px #000b,0 0 0 1px #25e6ff18 inset}.role-dialog{border-color:#8f5bff66;background:linear-gradient(150deg,#17102fef,#080612f2)}.role-dialog button,.ios-dialog button{background:linear-gradient(100deg,#8f5bff,#ff3fa0);color:#fff;box-shadow:0 8px 24px #8f5bff55}
+.logo-mark{background:linear-gradient(135deg,#25e6ff,#8f5bff 50%,#ff3fa0);box-shadow:0 0 22px #8f5bff}
+.theme-light #screen,.theme-light{background:linear-gradient(145deg,#f5f2ff,#fff 60%,#eefaff)!important}.theme-light .now-card{background:#fff;color:#151322;border-color:#8f5bff55}.theme-light .lyric-row,.theme-light .lyric-block:first-child .lyric-row{color:#151322}.theme-light .chord-row{color:#693bdb}.theme-light #lyrics{scrollbar-color:#8f5bff #eee9fa}
+@media(max-width:760px){.brand-logo{width:25px;height:25px}.brand{gap:6px}.now-card{box-shadow:0 16px 44px #0009,0 0 0 1px #25e6ff18 inset!important}.lyric-row,.chord-row{font-size:1em}}
+@media(forced-colors:active){.brand-logo{forced-color-adjust:none}.chord-row,.lyric-row{background:none!important;-webkit-text-fill-color:currentColor}}

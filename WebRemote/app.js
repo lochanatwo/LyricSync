@@ -9,17 +9,20 @@
   const keyNames = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const {pitchForKey,transposeBetween,transposeChordLine}=window.VocLyricsKeyLogic;
   const key = 'voclyrics.remote.v2';
-  const defaults = {proportional:true, showChords:true, clock:false, theme:'auto', nudge:0, transpose:0, zoomPercent:100, role:'', targetKeys:{}, sourceKeys:{}};
+  const defaults = {proportional:true, showChords:true, clock:false, theme:'auto', nudge:0, transpose:0, zoomPercent:100, zoomRatio:1, role:'', targetKeys:{}, sourceKeys:{}};
   let prefs = {...defaults};
   try { prefs = {...defaults, ...JSON.parse(localStorage.getItem(key) || '{}')}; } catch (_) {}
   prefs.transpose = Number.isInteger(prefs.transpose) ? Math.max(-12, Math.min(12, prefs.transpose)) : 0;
-  prefs.zoomPercent=Number.isInteger(prefs.zoomPercent)?Math.max(60,Math.min(180,prefs.zoomPercent)):100;
+  const storedZoom=Number(prefs.zoomRatio);
+  prefs.zoomRatio=Number.isFinite(storedZoom)?Math.max(.6,Math.min(1,storedZoom)):
+    (Number.isFinite(Number(prefs.zoomPercent))?Math.max(.6,Math.min(1,Number(prefs.zoomPercent)/100)):1);
+  prefs.zoomPercent=Math.round(prefs.zoomRatio*100);
   prefs.showChords=prefs.showChords!==false;
   if(!['auto','dark','light'].includes(prefs.theme))prefs.theme='auto';
   if(!prefs.targetKeys||typeof prefs.targetKeys!=='object'||Array.isArray(prefs.targetKeys))prefs.targetKeys={};
   if(!prefs.sourceKeys||typeof prefs.sourceKeys!=='object'||Array.isArray(prefs.sourceKeys))prefs.sourceKeys={};
   if (!roles.includes(prefs.role)) prefs.role = '';
-  let socket, state = null, rows = [], renderedLyrics = null, renderedSongId = '', originalKeyPitch = -1, reportedKeyPitch = -1, hostOffset = 0, retry = 0, wakeLock = null, clientId = 0, pointerY = null, dragAccumulator = 0, dragging = false, lastActive = -2, lastRenderedActive = -1, renderSequence = 0, polling = false;
+  let socket, state = null, rows = [], renderedLyrics = null, renderedSongId = '', originalKeyPitch = -1, reportedKeyPitch = -1, hostOffset = 0, retry = 0, wakeLock = null, clientId = 0, pointerY = null, dragAccumulator = 0, dragging = false, lastActive = -2, lastRenderedActive = -1, renderSequence = 0, polling = false, pinchStartDistance = 0, pinchStartZoom = 1;
   const save = () => { try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) {} };
   const parse = source => source.split(/\r?\n/).map(line => {
     const m = line.match(/^\[(\d+):(\d{1,2})(?:[.,](\d{1,3}))?\](.*)$/);
@@ -49,7 +52,7 @@
     screen.classList.toggle('theme-dark',prefs.theme==='dark'); screen.classList.toggle('theme-light',prefs.theme==='light');
   };
   const songPreferenceKey=()=>state&&state.songId?state.songId:(state&&state.title?`title:${state.title}`:'current');
-  const visibleRowCount=()=>Math.max(8,Math.min(25,Math.round(1500/prefs.zoomPercent)));
+  const visibleRowCount=()=>Math.max(12,Math.min(18,Math.round(15/prefs.zoomRatio)));
   const syncKeyControls=()=>{
     const preferenceKey=songPreferenceKey();
     const sourceChoice=$('source-key-choice');
@@ -103,12 +106,16 @@
   const fitSheet = () => {
     const card=document.querySelector('.now-card'); if(!card)return;
     const lines=[...lyrics.querySelectorAll('.chord-row,.lyric-row')]; if(!lines.length)return;
-    const longest=Math.max(8,...lines.map(line=>line.textContent.length));
-    const width=Math.max(120,lyrics.clientWidth-(window.innerWidth<=760?40:8));
-    const height=Math.max(100,lyrics.clientHeight);
-    const widthFit=Math.floor(width/(longest*.62));
-    const size=Math.max(8,Math.min(32,Math.floor(widthFit*prefs.zoomPercent/100),Math.floor(height/(visibleRowCount()*2.04))));
-    lyrics.style.fontSize=`${size}px`;
+    const width=Math.max(160,lyrics.clientWidth-(window.innerWidth<=760?36:12));
+    const height=Math.max(120,lyrics.clientHeight);
+    const longest=Math.max(8,...lines.map(line=>Math.max(1,line.textContent.length)));
+    // Fit the full frame first, then apply the user's ratio. The 14px floor
+    // keeps small phones readable while wrapping keeps every row visible.
+    const widthFit=width/(longest*.61);
+    const heightFit=height/(visibleRowCount()*2.02);
+    const maxFit=Math.max(14,Math.min(46,widthFit,heightFit));
+    const size=Math.max(14,Math.min(maxFit,maxFit*prefs.zoomRatio));
+    lyrics.style.fontSize=`${Math.round(size*10)/10}px`;
   };
   const renderRows = active => {
     const blocks=lyricBlocks(); if (!blocks.length) return;
@@ -190,19 +197,32 @@
   if(fullscreenButton)fullscreenButton.addEventListener('click',async()=>{if(isIOS&&!isStandalone){if(iosHelp)iosHelp.classList.remove('hidden');return;}try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();}catch(_){if(iosHelp)iosHelp.classList.remove('hidden');}});
   if(iosHelpClose)iosHelpClose.addEventListener('click',()=>iosHelp.classList.add('hidden'));
   document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'×':'⛶';$('fullscreen').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen');setTimeout(fitSheet,80);});
-  window.addEventListener('resize',()=>setTimeout(fitSheet,60));
+  const scheduleFit=()=>setTimeout(fitSheet,60);
+  window.addEventListener('resize',scheduleFit); window.addEventListener('orientationchange',scheduleFit);
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleFit);
+  if(window.ResizeObserver){const fitObserver=new ResizeObserver(scheduleFit);fitObserver.observe(document.querySelector('.now-card'));fitObserver.observe(lyrics);}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scheduleFit).catch(()=>{});
   $('scroll-up').addEventListener('click',()=>controlScroll(-2)); $('scroll-down').addEventListener('click',()=>controlScroll(2));
   const finishDrag=()=>{
     if(!dragging)return;dragging=false;pointerY=null;dragAccumulator=0;
     lyrics.classList.remove('finger-dragging');lyrics.style.transition='transform .2s cubic-bezier(.22,.72,.18,1)';lyrics.style.transform='translate3d(0,0,0)';
     setTimeout(()=>{if(!dragging){lyrics.style.removeProperty('transform');lyrics.style.removeProperty('transition');}},220);
   };
+  const activePointers=new Map();
+  const pointerDistance=()=>{const points=[...activePointers.values()];if(points.length<2)return 0;return Math.hypot(points[0].clientX-points[1].clientX,points[0].clientY-points[1].clientY);};
   lyrics.addEventListener('pointerdown',event=>{
+    activePointers.set(event.pointerId,{clientX:event.clientX,clientY:event.clientY});
+    if(activePointers.size>=2){pinchStartDistance=pointerDistance();pinchStartZoom=prefs.zoomRatio;finishDrag();return;}
     if(!canControlScroll())return;dragging=true;pointerY=event.clientY;dragAccumulator=0;
     lyrics.classList.add('finger-dragging');lyrics.style.transition='none';
     if(lyrics.setPointerCapture)lyrics.setPointerCapture(event.pointerId);
   });
   lyrics.addEventListener('pointermove',event=>{
+    if(activePointers.has(event.pointerId))activePointers.set(event.pointerId,{clientX:event.clientX,clientY:event.clientY});
+    if(activePointers.size>=2&&pinchStartDistance>0){
+      event.preventDefault();const ratio=Math.max(.6,Math.min(1,pinchStartZoom*(pointerDistance()/pinchStartDistance)));
+      prefs.zoomRatio=ratio;prefs.zoomPercent=Math.round(ratio*100);save();applyPreferences();fitSheet();return;
+    }
     if(!dragging||pointerY===null||!canControlScroll())return;
     event.preventDefault();dragAccumulator+=pointerY-event.clientY;pointerY=event.clientY;
     const threshold=Math.max(18,Math.min(72,lyrics.clientHeight/Math.max(1,visibleRowCount()*1.65)));
@@ -210,11 +230,22 @@
     if(steps>0){const direction=dragAccumulator>0?1:-1;controlScroll(direction*steps);dragAccumulator-=direction*steps*threshold;}
     lyrics.style.transform=`translate3d(0,${-dragAccumulator}px,0)`;
   },{passive:false});
-  lyrics.addEventListener('pointerup',finishDrag);lyrics.addEventListener('pointercancel',finishDrag);
-  screen.addEventListener('wheel',event=>{if(Math.abs(event.deltaY)>0)controlScroll(event.deltaY>0?1:-1);},{passive:true});
+  const endPointer=event=>{activePointers.delete(event.pointerId);if(activePointers.size<2)pinchStartDistance=0;finishDrag();};
+  lyrics.addEventListener('pointerup',endPointer);lyrics.addEventListener('pointercancel',endPointer);lyrics.addEventListener('pointerleave',event=>{if(activePointers.has(event.pointerId))endPointer(event);});
+  screen.addEventListener('wheel',event=>{
+    if(event.ctrlKey||event.metaKey){event.preventDefault();changeZoom(event.deltaY>0?-5:5);return;}
+    if(Math.abs(event.deltaY)>0)controlScroll(event.deltaY>0?1:-1);
+  },{passive:false});
   document.addEventListener('keydown',event=>{
-    if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
     const tag=document.activeElement&&document.activeElement.tagName;
+    if((event.ctrlKey||event.metaKey)&&!['INPUT','SELECT','TEXTAREA'].includes(tag)){
+      if(event.key==='+'||event.key==='='||event.key==='-'||event.key==='_'){
+        event.preventDefault();changeZoom(event.key==='-'||event.key==='_'?-5:5);return;
+      }
+      if(event.key==='0'){event.preventDefault();prefs.zoomRatio=1;prefs.zoomPercent=100;save();applyPreferences();refreshChords();return;}
+    }
+    if(event.key.toLowerCase()==='f'&&!['INPUT','SELECT','TEXTAREA'].includes(tag)){event.preventDefault();fullscreenButton?.click();return;}
+    if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
     if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
     if(!canControlScroll())return;
     event.preventDefault();controlScroll(event.key==='ArrowUp'?-2:2);
@@ -226,12 +257,12 @@
     save();applyPreferences();refreshChords();
   });
   const changeZoom=delta=>{
-    prefs.zoomPercent=Math.max(60,Math.min(180,prefs.zoomPercent+delta));
+    prefs.zoomRatio=Math.max(.6,Math.min(1,prefs.zoomRatio+delta/100));prefs.zoomPercent=Math.round(prefs.zoomRatio*100);
     save();applyPreferences();refreshChords();
   };
-  $('zoom-out').addEventListener('click',()=>changeZoom(-10));
-  $('zoom-in').addEventListener('click',()=>changeZoom(10));
-  $('text-size').addEventListener('input',event=>{prefs.zoomPercent=Math.max(60,Math.min(180,Number(event.target.value)||100));save();applyPreferences();refreshChords();});
+  $('zoom-out').addEventListener('click',()=>changeZoom(-5));
+  $('zoom-in').addEventListener('click',()=>changeZoom(5));
+  $('text-size').addEventListener('input',event=>{prefs.zoomPercent=Math.max(60,Math.min(100,Number(event.target.value)||100));prefs.zoomRatio=prefs.zoomPercent/100;save();applyPreferences();refreshChords();});
   $('source-key-choice').addEventListener('change',event=>{
     const value=event.target.value,preferenceKey=songPreferenceKey();
     if(value==='auto')delete prefs.sourceKeys[preferenceKey];
