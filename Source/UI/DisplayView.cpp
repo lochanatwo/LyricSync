@@ -133,27 +133,27 @@ DisplayView::DisplayView(VocLyricsAudioProcessor& p) : processor(p)
     };
     for (auto* button : { &upButton, &downButton })
     {
-        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1b2937));
-        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff57e0b5));
+        button->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff102017));
+        button->setColour(juce::TextButton::textColourOffId, juce::Colour(0xff59efad));
     }
     startTimerHz(20);
 }
 void DisplayView::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff080b12));
-    juce::ColourGradient glow(juce::Colour(0x4439d9b0), getWidth() * 0.5f, 0.0f,
-                              juce::Colour(0x00101828), getWidth() * 0.5f, getHeight() * 0.65f, false);
+    g.fillAll(juce::Colour(0xff060907));
+    juce::ColourGradient glow(juce::Colour(0x4439d99b), getWidth() * 0.5f, 0.0f,
+                              juce::Colour(0x000b120e), getWidth() * 0.5f, getHeight() * 0.65f, false);
     g.setGradientFill(glow);
     g.fillRect(getLocalBounds());
 
-    g.setColour(juce::Colour(0xff92a0b5));
+    g.setColour(juce::Colour(0xff9bb7a7));
     g.setFont(juce::FontOptions(15.0f, juce::Font::bold));
     g.drawText(roleText + "  |  " + keyText + "  |  " + transposeText,
                40, 76, juce::jmax(100, getWidth() - 310), 22, juce::Justification::centredLeft);
     auto syncBadge = juce::Rectangle<float>(static_cast<float>(getWidth() - 258), 73.0f, 218.0f, 28.0f);
-    g.setColour(juce::Colour(0xff15342f));
+    g.setColour(juce::Colour(0xff123a29));
     g.fillRoundedRectangle(syncBadge, 10.0f);
-    g.setColour(juce::Colour(0xff73e8c0));
+    g.setColour(juce::Colour(0xff9df4c1));
     g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
     g.drawFittedText(transportText, syncBadge.reduced(6.0f, 0.0f).toNearestInt(), juce::Justification::centred, 1);
     g.setColour(juce::Colour(0xfff5f7fa));
@@ -163,16 +163,16 @@ void DisplayView::paint(juce::Graphics& g)
     auto sheet = getLocalBounds().reduced(20);
     sheet.removeFromTop(112);
     sheet.removeFromBottom(18);
-    g.setColour(juce::Colour(0xff101825));
+    g.setColour(juce::Colour(0xff0d1711));
     g.fillRoundedRectangle(sheet.toFloat(), 22.0f);
-    g.setColour(juce::Colour(0xff35475d));
+    g.setColour(juce::Colour(0xff2a513d));
     g.drawRoundedRectangle(sheet.toFloat(), 22.0f, 1.0f);
 
     auto sheetHeader = sheet.reduced(30, 18).removeFromTop(28);
     auto sectionBadge = sheetHeader.removeFromLeft(juce::jmin(220, sheetHeader.getWidth() / 2));
-    g.setColour(juce::Colour(0xff203247));
+    g.setColour(juce::Colour(0xff163223));
     g.fillRoundedRectangle(sectionBadge.toFloat(), 6.0f);
-    g.setColour(juce::Colour(0xffd9e7f2));
+    g.setColour(juce::Colour(0xffdff7e8));
     g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
     g.drawFittedText(sectionText.isNotEmpty() ? sectionText : "SONG", sectionBadge.reduced(9, 2),
                      juce::Justification::centredLeft, 1);
@@ -196,16 +196,16 @@ void DisplayView::paint(juce::Graphics& g)
             auto chordArea = row.removeFromTop(juce::jmax(1, row.getHeight() / 2));
             if (i == 0)
             {
-                g.setColour(juce::Colour(0xff173547));
+                g.setColour(juce::Colour(0xff123a29));
                 g.fillRoundedRectangle(juce::Rectangle<float>(static_cast<float>(sheet.getX() + 12),
                                                               static_cast<float>(chordArea.getY() - 4),
                                                               static_cast<float>(sheet.getWidth() - 24),
                                                               static_cast<float>(rowHeight - 2)), 9.0f);
             }
-            g.setColour(juce::Colour(0xffb9dfff));
+            g.setColour(juce::Colour(0xff8ff3bc));
             g.setFont(juce::FontOptions(juce::jlimit(8.0f, 30.0f, lyricSize * 0.96f), juce::Font::bold));
             g.drawFittedText(chords[static_cast<std::size_t>(i)], chordArea, juce::Justification::centredLeft, 1);
-            g.setColour(juce::Colour(0xfff5f7fa));
+            g.setColour(juce::Colour(0xffeffff4));
             g.setFont(juce::FontOptions(lyricSize, i == 0 ? juce::Font::bold : juce::Font::plain));
             g.drawFittedText(lyricLines[static_cast<std::size_t>(i)], row, juce::Justification::centredLeft, 1);
         }
@@ -222,7 +222,7 @@ void DisplayView::paint(juce::Graphics& g)
     else drawRows(visibleChords, visibleLyrics, 0.0f);
     if (clock.getToggleState())
     {
-        g.setColour(juce::Colour(0xff9aa4b2));
+        g.setColour(juce::Colour(0xff9bb7a7));
         g.setFont(juce::FontOptions(18.0f));
         g.drawText(clockText, getWidth() - 120, 20, 95, 28, juce::Justification::centredRight);
     }

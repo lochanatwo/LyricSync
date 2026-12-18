@@ -40,29 +40,29 @@ VocLyricsAudioProcessorEditor::~VocLyricsAudioProcessorEditor()
 
 void VocLyricsAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff0a1018));
-    juce::ColourGradient glow(juce::Colour(0x252ed4a7), getWidth() * 0.52f, 58.0f,
-                              juce::Colour(0x000a1018), getWidth() * 0.52f, getHeight() * 0.75f, false);
+    g.fillAll(juce::Colour(0xff060907));
+    juce::ColourGradient glow(juce::Colour(0x2559efad), getWidth() * 0.52f, 58.0f,
+                              juce::Colour(0x00060907), getWidth() * 0.52f, getHeight() * 0.75f, false);
     g.setGradientFill(glow);
     g.fillRect(getLocalBounds().withTrimmedTop(58));
-    g.setColour(juce::Colour(0xff101a27));
+    g.setColour(juce::Colour(0xff0c1510));
     g.fillRect(0, 0, getWidth(), 58);
-    g.setColour(juce::Colour(0xff26374b));
+    g.setColour(juce::Colour(0xff234332));
     g.drawHorizontalLine(57, 0.0f, static_cast<float>(getWidth()));
 
     const auto mark = juce::Rectangle<float>(18.0f, 13.0f, 32.0f, 32.0f);
-    g.setColour(juce::Colour(0xff173d38));
+    g.setColour(juce::Colour(0xff123b2a));
     g.fillRoundedRectangle(mark, 10.0f);
-    g.setColour(juce::Colour(0xff72edc4));
+    g.setColour(juce::Colour(0xff59efad));
     g.drawLine(mark.getX() + 8.0f, mark.getY() + 11.0f, mark.getX() + 23.0f, mark.getY() + 11.0f, 2.0f);
     g.drawLine(mark.getX() + 8.0f, mark.getY() + 17.0f, mark.getX() + 21.0f, mark.getY() + 17.0f, 2.0f);
     g.drawLine(mark.getX() + 8.0f, mark.getY() + 23.0f, mark.getX() + 17.0f, mark.getY() + 23.0f, 2.0f);
-    g.setColour(juce::Colour(0xfff06c50));
+    g.setColour(juce::Colour(0xffb8ffda));
     g.fillEllipse(mark.getX() + 22.0f, mark.getY() + 9.0f, 4.0f, 4.0f);
     g.setColour(juce::Colour(0xfff2f6fb));
     g.setFont(juce::FontOptions(19.0f, juce::Font::bold));
     g.drawText("LiveLyrics", 60, 8, 180, 28, juce::Justification::centredLeft);
-    g.setColour(juce::Colour(0xff7e91a7));
+    g.setColour(juce::Colour(0xff91ad9c));
     g.setFont(juce::FontOptions(9.0f, juce::Font::bold));
     g.drawText("LIVE PERFORMANCE WORKSPACE", 61, 34, 250, 15, juce::Justification::centredLeft);
 
@@ -73,14 +73,14 @@ void VocLyricsAudioProcessorEditor::paint(juce::Graphics& g)
             ? juce::String("DAW SYNC  ·  ") + juce::String(juce::roundToInt(transport.tempoBpm)) + " BPM"
             : juce::String("HOST TRANSPORT");
         auto badge = juce::Rectangle<float>(getWidth() - 324.0f, 15.0f, 142.0f, 28.0f);
-        g.setColour(juce::Colour(0xff15342f));
+        g.setColour(juce::Colour(0xff123a29));
         g.fillRoundedRectangle(badge, 10.0f);
-        g.setColour(juce::Colour(0xff73e8c0));
+        g.setColour(juce::Colour(0xff9df4c1));
         g.setFont(juce::FontOptions(10.0f, juce::Font::bold));
         g.drawFittedText(status, badge.toNearestInt(), juce::Justification::centred, 1);
     }
 
-    g.setColour(juce::Colour(0xff26374b));
+    g.setColour(juce::Colour(0xff234332));
     g.drawVerticalLine(setlist.getRight(), 58.0f, static_cast<float>(getHeight()));
     g.drawVerticalLine(remote.getX(), 58.0f, static_cast<float>(getHeight()));
 }

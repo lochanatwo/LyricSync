@@ -60,8 +60,8 @@ RemotePanel::RemotePanel(VocLyricsAudioProcessor& p) : processor(p), deviceList(
 }
 void RemotePanel::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff101925));
-    g.setColour(juce::Colour(0xffa9b8c9));
+    g.fillAll(juce::Colour(0xff060907));
+    g.setColour(juce::Colour(0xff9bb7a7));
     g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
     g.drawText("REMOTE DISPLAY", 12, 10, getWidth() - 24, 22, juce::Justification::centredLeft);
     const auto selectedAddress = interfaceChoice.getText().isNotEmpty()
@@ -71,10 +71,10 @@ void RemotePanel::paint(juce::Graphics& g)
         : juce::String("Server is off");
     if (processor.getServer().isRunning())
         voclyrics::QrCode::draw(g, juce::Rectangle<float>(getWidth() * 0.5f - 65.0f, 62.0f, 130.0f, 130.0f), url);
-    g.setColour(juce::Colour(0xffe6edf5));
+    g.setColour(juce::Colour(0xffeffff4));
     g.setFont(juce::FontOptions(14.0f, juce::Font::bold));
     g.drawFittedText(url, 8, 194, getWidth() - 16, 25, juce::Justification::centred, 1);
-    g.setColour(juce::Colour(0xff8793a3));
+    g.setColour(juce::Colour(0xff91ad9c));
     g.setFont(juce::FontOptions(12.0f));
     g.drawText(juce::String("BAND SCREENS  ") + juce::String(static_cast<int>(currentDevices.size())) + " / 8", 12, 353, getWidth() - 24, 22, juce::Justification::centredLeft);
 }
@@ -128,13 +128,13 @@ void RemotePanel::DeviceList::paint(juce::Graphics& g)
     for (const auto& device : parent.currentDevices)
     {
         const auto row = juce::Rectangle<int>(2, y, getWidth() - 4, 64);
-        g.setColour(juce::Colour(0xff1b2736));
+        g.setColour(juce::Colour(0xff0d1711));
         g.fillRoundedRectangle(row.toFloat(), 7.0f);
-        g.setColour(juce::Colour(0xffe6edf5));
+        g.setColour(juce::Colour(0xffeffff4));
         g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
         g.drawFittedText(juce::String(device.name.c_str()) + "  " + juce::String(device.ipAddress.c_str()),
                          row.reduced(7, 3).removeFromTop(20), juce::Justification::centredLeft, 1);
-        g.setColour(juce::Colour(0xff6ee7b7));
+        g.setColour(juce::Colour(0xff59efad));
         g.setFont(juce::FontOptions(11.0f));
         const auto actions = row.withTrimmedTop(31).reduced(7, 0);
         g.drawFittedText("−50     reset     +50    Disconnect", actions, juce::Justification::centred, 1);
